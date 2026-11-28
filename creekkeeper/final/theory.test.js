@@ -1,0 +1,30 @@
+'use strict';
+const assert=require('node:assert/strict');
+require('./theory.js');
+const T=globalThis.CKTheory;
+function cycle(hold=0,reps=2){
+ const config=T.prescription('knee','left',reps,hold);
+ const calibration=T.calibration({value:90,spread:1},{value:130,spread:1});
+ let state=T.create(config,calibration),time=0;
+ return {feed(value,n=4,valid=true,dt=100){for(let i=0;i<n;i++){time+=dt;state=T.update(state,value,time,valid).state}},get(){return state}};
+}
+const a=cycle();a.feed(90);a.feed(130);a.feed(90);assert.equal(a.get().count,1);
+a.feed(130);a.feed(100,1,false);a.feed(90);assert.equal(a.get().count,1);
+a.feed(130);a.feed(90);assert.equal(a.get().phase,'DONE');assert.equal(a.get().count,2);
+a.feed(90,10);assert.equal(a.get().count,2);
+const b=cycle(1000);b.feed(90);b.feed(130);b.feed(130,4);b.feed(110,1);assert.equal(b.get().phase,'START');
+b.feed(130,20);b.feed(90);assert.equal(b.get().count,0);b.feed(130,15);b.feed(90);assert.equal(b.get().count,1);
+const c=cycle();c.feed(90);c.feed(130);c.feed(90,1,true,700);c.feed(90);assert.equal(c.get().count,0);
+const d=cycle();d.feed(90);d.feed(145);d.feed(90);assert.equal(d.get().count,0);
+const e=cycle();e.feed(130);e.feed(90);assert.equal(e.get().count,0);
+const f=cycle();f.feed(90,100);assert.equal(f.get().count,0);
+assert.equal(T.measure([],'knee','left',640,480).valid,false);
+assert.equal(T.prescription('knee','left',31,0),null);
+assert.equal(T.prescription('knee','left',0,0),null);
+assert.equal(T.prescription('knee','left',2,11000),null);
+assert.equal(T.capture([90,100,91,92,90,90]),null);
+assert.equal(T.capture([90,90,90]),null);
+assert.equal(T.calibration({value:90,spread:1},{value:93,spread:1}),null);
+const g=cycle();g.feed(90);g.feed(130);g.feed(90,1,true,-100);assert.equal(g.get().count,0);
+const right=T.jointIds('knee','right');assert.deepEqual(right,[24,26,28]);
+console.log('Creekkeeper theory: all regression assertions passed.');
