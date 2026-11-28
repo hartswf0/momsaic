@@ -73,7 +73,7 @@ function step(g,dt){
 function rgba(r,g,b,a){return 'rgba('+r+','+g+','+b+','+a+')'}
 function oval(c,x,y,rx,ry,fill){c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,Math.PI*2);c.fillStyle=fill;c.fill()}
 function line(c,a,b,stroke,width){c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.strokeStyle=stroke;c.lineWidth=width;c.lineCap='round';c.stroke()}
-function mapped(p,w,h){return {x:w*(.08+.84*p.x),y:h*(.12+.80*p.y)}}
+function mapped(p,w,h){return {x:w*p.x,y:h*p.y}}
 function drawFish(c,f,w,h,s,alpha,t){
  c.save();c.globalAlpha=alpha;c.translate(f.x*w,f.y*h);c.rotate(f.a);c.scale(s,s);
  c.fillStyle=['#d8d7a2','#b8d2be','#d5bb91'][f.kind];c.beginPath();c.moveTo(16,0);c.quadraticCurveTo(-1,-10,-15,0);c.quadraticCurveTo(-1,10,16,0);c.fill();
