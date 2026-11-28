@@ -64,7 +64,7 @@ function update(s,value,t,valid=true){
  }else if(n.phase==='OUT'){
   if(confirmed(atEnd,LIMITS.confirmMs)){n.phase=n.holdMs>0?'HOLD':'RETURN';n.since=n.holdMs>0?t:null;event='endpoint'}
  }else if(n.phase==='HOLD'){
-  if(!atEnd){n.phase='OUT';n.since=null;event='hold-interrupted'}
+  if(!atEnd){return {state:{...reset(n,'hold-interrupted'),last:t},event:'hold-interrupted'}}
   else if(confirmed(true,n.holdMs)){n.phase='RETURN';n.since=null;event='return'}
  }else if(n.phase==='RETURN'){
   if(confirmed(atStart,LIMITS.confirmMs)){n.count++;n.since=null;n.phase=n.count>=n.limit?'DONE':'OUT';event=n.phase==='DONE'?'complete':'rep'}
