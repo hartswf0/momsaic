@@ -224,7 +224,10 @@ function infer(t){
  sensor.lastInfer=t;sensor.lastFrame=video.currentTime;
  if(frameGap&&ui.screen==='calibrate')clearSamples();
  try{
-  const r=sensor.model.detectForVideo(video,t),lm=r?.landmarks?.[0]||null,m=T.measure(lm,session.config.exercise,session.config.side,video.videoWidth,video.videoHeight);
+  const r=sensor.model.detectForVideo(video,t),lm=r?.landmarks?.[0]||null;
+  const stale=performance.now()-t>T.LIMITS.maxGapMs;
+  const observed=T.measure(lm,session.config.exercise,session.config.side,video.videoWidth,video.videoHeight);
+  const m=stale?{...observed,valid:false,reason:'stale'}:observed;
   const changed=backgroundShift(t);
   session.measure=m;
   const valid=m.valid&&!changed;
