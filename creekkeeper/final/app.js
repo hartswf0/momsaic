@@ -7,7 +7,7 @@ const screens=['title','setup','prescribe','calibrate','game','done'];
 const MAX_SESSION_MS=30*60*1000,MAX_IDLE_MS=5*60*1000,INFER_MS=115;
 const ui={screen:'title',placement:'front',voice:false,mode:null,notice:'',calStage:'start',preserve:0};
 const sensor={generation:0,stream:null,model:null,modelPending:null,raf:0,wake:null,lastFrame:-1,lastInfer:-1,started:0,lastActivity:0,mirror:true,modelStatus:'idle',error:'',track:null};
-const session={config:null,start:null,cal:null,cycle:null,samples:[],landmarks:[],measure:null,anchor:null,background:null,bgCheckAt:0,manualRest:false,needsReframe:false,pulseAt:-1e9,lastCue:'',lastSpeech:-1e9,touchCount:0,lastRender:0,worldHealth:0};
+const session={config:null,start:null,cal:null,cycle:null,samples:[],landmarks:[],measure:null,anchor:null,background:null,bgCheckAt:0,manualRest:false,needsReframe:false,pulseAt:-1e9,lastCue:'',lastSpeech:-1e9,touchCount:0,lastRender:0,worldHealth:0,backgroundUnavailable:false};
 const video=$('video'),pose=$('pose'),world=$('world'),pc=pose.getContext('2d');
 const borderCanvas=document.createElement('canvas');borderCanvas.width=32;borderCanvas.height=24;
 const borderContext=borderCanvas.getContext('2d',{willReadFrequently:true});
@@ -41,11 +41,11 @@ function setPlacement(value){
  for(const b of $('placements').querySelectorAll('button')){const selected=b.dataset.choice===value;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected))}
  $('setupArt').innerHTML=A.setup(value,$('exercise').value||'knee');
  setText('setupTitle',value==='lap'?'Phone on your lap.':value==='rear'?'Camera faces you. TV shows the creek.':'Put the phone down.');
- setText('setupText',value==='lap'?'Rest the phone securely on your lap. This is touch play; no camera or repetition counting.':value==='rear'?'Helper: mount the rear camera side-on. Mirror the screen to a TV or let the helper view it.':'Helper: place the phone side-on to the movement. Keep the camera and screen facing the player.');
+ setText('setupText',value==='lap'?'Rest the phone securely on your lap. This is touch play; no camera or repetition counting.':value==='rear'?'Helper: mount the rear camera side-on. Start about 5–8 feet away, then adjust framing. Mirror to a TV.':'Helper: start about 5–8 feet away, side-on to the movement. Adjust the phone until the joints fit.');
  setText('setupNext',value==='lap'?'Play by touch':'Next');
 }
 function clearSession(keepConfig=false){
- session.start=null;session.cal=null;session.cycle=null;session.samples=[];session.landmarks=[];session.measure=null;session.anchor=null;session.background=null;session.bgCheckAt=0;session.manualRest=false;session.needsReframe=false;session.lastCue='';session.touchCount=0;session.worldHealth=0;session.pulseAt=-1e9;session.lastRender=0;
+ session.start=null;session.cal=null;session.cycle=null;session.samples=[];session.landmarks=[];session.measure=null;session.anchor=null;session.background=null;session.backgroundUnavailable=false;session.bgCheckAt=0;session.manualRest=false;session.needsReframe=false;session.lastCue='';session.touchCount=0;session.worldHealth=0;session.pulseAt=-1e9;session.lastRender=0;
  if(!keepConfig)session.config=null;
 }
 function stopCamera(){
@@ -91,7 +91,7 @@ function model(){
 function setCalError(msg){setText('calError',msg)}
 function calibrationScreen(preserve=0){
  ui.mode='guided';ui.preserve=preserve;ui.calStage='start';
- session.start=null;session.cal=null;session.samples=[];session.measure=null;session.landmarks=[];session.anchor=null;session.background=null;session.needsReframe=false;session.manualRest=false;session.cycle=null;
+ session.start=null;session.cal=null;session.samples=[];session.measure=null;session.landmarks=[];session.anchor=null;session.background=null;session.backgroundUnavailable=false;session.bgCheckAt=0;session.needsReframe=false;session.manualRest=false;session.cycle=null;
  moveCameraPanel('calibrate'); // append below then place at top
  $('calibrate').insertBefore($('cameraDock'),$('calibrate').firstChild);
  $('capture').disabled=true;$('retry').hidden=true;
@@ -159,7 +159,7 @@ function drawPose(lm,m){
 }
 function backgroundShift(now){
  // Conservative framing-change heuristic, not a camera-position or distance measurement.
- if(now-session.bgCheckAt<300)return false;session.bgCheckAt=now;
+ if(session.backgroundUnavailable||now-session.bgCheckAt<300)return false;session.bgCheckAt=now;
  try{
   borderContext.drawImage(video,0,0,32,24);
   const raw=borderContext.getImageData(0,0,32,24).data,edge=[];
@@ -168,7 +168,7 @@ function backgroundShift(now){
   if(!prev||prev.length!==edge.length)return false;
   let n=0;for(let i=0;i<edge.length;i++)if(Math.abs(edge[i]-prev[i])>32)n++;
   return n/edge.length>.48;
- }catch(e){console.info('Frame change check unavailable',e);return false}
+ }catch(e){session.backgroundUnavailable=true;console.warn('Frame change check unavailable; helper must verify framing',e);return false}
 }
 function clearSamples(){session.samples=[];$('capture').disabled=true}
 function captureFrame(m,t,changed){
@@ -193,9 +193,9 @@ function capture(){
   if(!cal){setCalError('The two positions are not distinguishable. Reposition the camera or use touch play; do not increase the range.');return}
   session.cal=cal;session.cycle=T.create(session.config,cal);
   if(!session.cycle){setCalError('The prescription or calibration is invalid.');return}
-  session.cycle.count=ui.preserve;session.samples=[];session.manualRest=false;session.needsReframe=false;session.anchor=null;sensor.lastActivity=performance.now();
+  session.cycle.count=ui.preserve;session.worldHealth=ui.preserve/session.config.reps;session.samples=[];session.manualRest=false;session.needsReframe=false;session.anchor=null;sensor.lastActivity=performance.now();
   if(ui.preserve>=session.config.reps){finish(true);return}
-  moveCameraPanel('gameCam');$('phases').hidden=false;show('game');renderGame();say('Return to your recorded starting position. The creek will respond when you move.');
+  moveCameraPanel('gameCam');$('gameCam').hidden=false;$('game').querySelector('.game-body').classList.remove('touch-mode');$('phases').hidden=false;show('game');renderGame();say('Return to your recorded starting position. The creek will respond when you move.');
  }
 }
 function requireReframe(reason){
@@ -220,7 +220,9 @@ function processCycle(m,t,changed){
 function infer(t){
  if(!sensor.stream||sensor.modelStatus!=='ready'||!sensor.model||video.readyState<2)return;
  if(t-sensor.lastInfer<INFER_MS||video.currentTime===sensor.lastFrame)return;
+ const frameGap=sensor.lastInfer>=0&&t-sensor.lastInfer>T.LIMITS.maxGapMs;
  sensor.lastInfer=t;sensor.lastFrame=video.currentTime;
+ if(frameGap&&ui.screen==='calibrate')clearSamples();
  try{
   const r=sensor.model.detectForVideo(video,t),lm=r?.landmarks?.[0]||null,m=T.measure(lm,session.config.exercise,session.config.side,video.videoWidth,video.videoHeight);
   const changed=backgroundShift(t);
@@ -268,6 +270,7 @@ function startLoop(){
   if(document.hidden){sensor.raf=requestAnimationFrame(loop);return}
   if(sensor.stream&&(t-sensor.started>MAX_SESSION_MS||t-sensor.lastActivity>MAX_IDLE_MS)){if(ui.screen==='game')finish(false);else handleCameraError(g,'The camera turned off after inactivity. Retry when ready.');return}
   if(ui.mode==='guided'){
+   if(ui.screen==='calibrate'&&sensor.lastInfer>=0&&t-sensor.lastInfer>500){session.measure=null;clearSamples();setText('cameraLabel','Waiting for a fresh camera frame')}
    if(sensor.stream&&sensor.modelStatus==='ready'&&t-sensor.lastInfer>700&&sensor.lastInfer>=0&&ui.screen==='game'&&!session.manualRest){session.cycle=T.reset(session.cycle,'gap');session.landmarks=[];session.measure=null;ui.notice='Tracking paused. Return to the recorded starting position.';renderGame()}
    infer(t);
   }
@@ -279,13 +282,13 @@ function startLoop(){
 function finish(complete){
  const done=ui.mode==='guided'?session.cycle?.count||ui.preserve:session.touchCount;
  const total=ui.mode==='guided'?session.config?.reps||0:5;
- stopCamera();stopSpeech();show('done');$('doneArt').innerHTML=A.title();
+ stopCamera();stopSpeech();show('done');const canvas=$('doneWorld'),bounds=canvas.getBoundingClientRect();canvas.width=Math.max(1,Math.round(bounds.width));canvas.height=Math.max(1,Math.round(bounds.height));A.creek(canvas,{time:0,health:session.worldHealth,points:[],progress:0,pulseAge:99,lost:false});
  setText('doneTitle',complete?'Creek restored.':'Enough for now.');
  setText('doneText',ui.mode==='guided'?done+' / '+total+' game-detected repetitions. This is not a medical assessment. Rest comfortably.':'The creek is here whenever you want to return.');
  say(complete?'Session complete. Rest comfortably.':'Camera off. Rest comfortably.',ui.voice);
 }
 function touchStart(){
- stopCamera();clearSession();ui.mode='touch';ui.notice='';$('gameCam').hidden=true;$('phases').hidden=true;
+ stopCamera();clearSession();ui.mode='touch';ui.notice='';$('gameCam').hidden=true;$('game').querySelector('.game-body').classList.add('touch-mode');$('phases').hidden=true;
  setText('rest','Make a ripple');setText('end','Finish');show('game');renderGame();startLoop();
 }
 function touchEvent(){
