@@ -22,7 +22,7 @@ function show(name){
  $('home').hidden=name==='title';runtime.lastStatus='';runtime.lastFrame='';
 }
 function speak(s,force=false){
- if(!force&&!ui.voice)return;
+ if(document.hidden||(!force&&!ui.voice))return;
  const n=performance.now();if(!force&&n-runtime.lastSpeech<LIMIT.voiceMs)return;
  try{
   const syn=root.speechSynthesis;if(!syn||!root.SpeechSynthesisUtterance){if(force)text('voice','Voice unavailable');return}
@@ -271,7 +271,7 @@ function infer(t){
    if(ui.mode==='guided')guidedMotion({...m,valid},points,t,changed);
    else if(valid)ambientMotion(points,t);
   }
- }catch(e){console.warn('Pose inference failed',e);if(ui.screen==='play'&&ui.mode==='guided')reframe('Tracking failed.');else if(ui.screen==='play'){ui.notice='Tracking failed. Your garden is still alive.';finish(false)}else failCamera(camera.generation,'Tracking failed. Retry camera.')}
+ }catch(e){console.warn('Pose inference failed',e);if(ui.screen==='play'&&ui.mode==='guided'){reframe('Tracking failed.');stopCamera()}else if(ui.screen==='play'){ui.notice='Tracking failed. Your garden is still alive.';finish(false)}else failCamera(camera.generation,'Tracking failed. Retry camera.')}
 }
 function renderStatus(){
  if(ui.screen!=='play')return;
