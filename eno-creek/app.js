@@ -7,7 +7,7 @@ const SCREENS=['title','setup','rx','frame','play','done'];
 const LIMIT=Object.freeze({cameraMs:30*60*1000,idleMs:5*60*1000,touchMs:60*60*1000,titleMs:3*60*1000,poseMs:125,frameGap:500,drawMs:50,motionMs:1200,voiceMs:7000,soundMs:15000,maxCanvas:1280});
 const ui={screen:'title',mode:'ambient',placement:'front',voice:false,sound:false,notice:'',rest:false,needsReframe:false,calStage:'start'};
 const garden={current:G.create(2031),title:G.create(1917),lastStep:0,lastDraw:0,started:performance.now(),pulseAt:-1e9};
-const camera={generation:0,stream:null,model:null,pending:null,wake:null,status:'off',mirror:true,lastInfer:0,lastVideo:-1,lastValid:0,framedAt:0,started:0,lastActive:0,view:null,viewAt:0,viewCheck:true};
+const camera={generation:0,stream:null,model:null,pending:null,wake:null,status:'off',mirror:true,lastInfer:0,lastVideo:-1,lastValid:0,framedAt:0,started:0,lastActive:0,view:null,viewAt:0,viewCheck:true,frameWidth:0,frameHeight:0,settleUntil:0};
 const movement={config:null,start:null,cycle:null,samples:[],lastMeasure:null,anchors:Array(33).fill(null),smooth:Array(33).fill(null),lastMotion:-1e9,preserve:0};
 const runtime={raf:0,generation:0,lastSpeech:-1e9,soundContext:null,drop:null,lastSound:-1e9,soundSource:null,lastStatus:'',lastFrame:'',lastChip:''};
 const video=$('video'),pose=$('pose'),pc=pose.getContext('2d'),edgeCanvas=document.createElement('canvas');
@@ -68,7 +68,7 @@ async function acquireWake(){
 function stopCamera(){
  camera.generation++;const s=camera.stream;camera.stream=null;
  if(s)for(const track of s.getTracks())try{track.stop()}catch(e){console.warn('Track stop failed',e)}
- video.srcObject=null;camera.status='off';camera.lastVideo=-1;camera.lastInfer=0;releaseWake();resetMotion();pc.clearRect(0,0,pose.width,pose.height);
+ video.srcObject=null;camera.status='off';camera.lastVideo=-1;camera.lastInfer=0;camera.frameWidth=0;camera.frameHeight=0;camera.settleUntil=0;releaseWake();resetMotion();pc.clearRect(0,0,pose.width,pose.height);
 }
 function stopLoop(){runtime.generation++;cancelAnimationFrame(runtime.raf);runtime.raf=0}
 function goHome(){
@@ -96,6 +96,7 @@ function startTouch(){
 }
 function enterPlay(){
  const touch=ui.mode==='touch';
+ $('play').dataset.mode=ui.mode;
  $('liveSlot').hidden=touch;$('playSpace').classList.toggle('touch',touch);
  if(!touch)placeCamera('liveSlot');
  $('count').hidden=ui.mode!=='guided';$('progress').hidden=ui.mode!=='guided';
@@ -250,7 +251,13 @@ function guidedMotion(m,points,t,changed){
  }
 }
 function infer(t){
- if(!camera.stream||camera.status!=='ready'||!camera.model||video.readyState<2||t-camera.lastInfer<LIMIT.poseMs||video.currentTime===camera.lastVideo)return;
+ if(!camera.stream||camera.status!=='ready'||!camera.model||video.readyState<2)return;
+ if(video.videoWidth>0&&video.videoHeight>0){
+  const different=camera.frameWidth>0&&(camera.frameWidth!==video.videoWidth||camera.frameHeight!==video.videoHeight);
+  camera.frameWidth=video.videoWidth;camera.frameHeight=video.videoHeight;
+  if(different)cameraOrientationChanged();
+ }
+ if(t<camera.settleUntil||t-camera.lastInfer<LIMIT.poseMs||video.currentTime===camera.lastVideo)return;
  const gap=camera.lastInfer>0&&t-camera.lastInfer>LIMIT.frameGap;
  camera.lastInfer=t;camera.lastVideo=video.currentTime;
  try{
@@ -301,7 +308,14 @@ function finish(complete){
 }
 function rest(){
  if(ui.mode==='touch'){touch(.5,.55);return}
- if(ui.needsReframe){movement.preserve=movement.cycle?.count??movement.preserve;startCamera();return}
+ if(ui.needsReframe){
+  movement.preserve=movement.cycle?.count??movement.preserve;
+  if(camera.stream&&camera.status==='ready'&&camera.model){
+   frameScreen();camera.status='ready';camera.settleUntil=performance.now()+800;camera.lastActive=performance.now();camera.lastInfer=0;camera.lastVideo=-1;
+   text('camLabel','Check the new camera view');startLoop();
+  }else startCamera();
+  return
+ }
  ui.rest=!ui.rest;movement.anchors.fill(null);movement.smooth.fill(null);
  if(ui.mode==='guided'&&movement.cycle)movement.cycle=T.reset(movement.cycle,'rest');
  ui.notice='';if(!ui.rest)camera.lastActive=performance.now();renderStatus();speak(ui.rest?'Rest comfortably.':'Resume only when ready.');
@@ -333,6 +347,27 @@ function tick(t){
  }
  infer(t);
 }
+// Presentation resize is deliberately independent from camera movement.
+function displayResized(){
+ garden.lastDraw=0;
+ if(ui.screen==='done'){const c=$('doneCanvas');resizeCanvas(c);G.render(c,garden.current)}
+ else if(ui.screen==='title'&&!runtime.raf){const c=$('titleCanvas');resizeCanvas(c);G.render(c,garden.title)}
+}
+function cameraOrientationChanged(){
+ if(!camera.stream||!['frame','play'].includes(ui.screen))return;
+ camera.settleUntil=performance.now()+800;camera.view=null;camera.viewAt=0;
+ resetMotion();pc.clearRect(0,0,pose.width,pose.height);
+ if(ui.mode==='guided'){
+  if(ui.screen==='play'){
+   if(!ui.needsReframe)reframe('Phone orientation changed. Ask your helper to check the new view and record the positions again.');
+  }else{
+   movement.start=null;ui.calStage='start';$('capture').disabled=true;
+   text('capture','Record start');text('frameTitle','Record the starting position.');text('frameText','Helper: check the new phone angle before recording.');
+   text('frameError','Camera turned. Record both positions again.');
+  }
+ }else{ui.notice='Camera turned. Adjust the phone if needed.'}
+ text('camLabel','Checking the new view');
+}
 function startLoop(){
  stopLoop();const g=runtime.generation;garden.lastStep=0;
  const loop=t=>{
@@ -355,4 +390,6 @@ $('sound').onclick=()=>{ui.sound=!ui.sound;$('sound').setAttribute('aria-pressed
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopDrop();cancelSpeech();if(camera.stream){if(ui.screen==='play')finish(false);else failCamera(camera.generation,'Camera off because the page was interrupted.')}}else if(camera.stream)acquireWake()});
 root.addEventListener('pagehide',()=>{stopCamera();stopLoop();stopDrop();cancelSpeech()});
 G.completeCycle(garden.title,.46,.56,1,1);$('setupArt').innerHTML=A.setup('front');show('title');startLoop();
+if(root.EnoDisplay)root.EnoDisplay.create({button:$('maximize'),label:$('maxLabel'),app:$('app'),note:$('displayNote'),onResize:displayResized,onOrientation:cameraOrientationChanged});
+else{$('maximize').disabled=true;$('displayNote').hidden=false;text('displayNote','Fullscreen control did not load. You can still rotate your phone.');}
 })(window);
