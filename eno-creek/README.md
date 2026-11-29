@@ -42,3 +42,13 @@ Joint visibility and calibration thresholds are engineering filters, not clinica
 3. A larger display changes presentation, not the normalized event contract.
 
 Pure tests and a mocked DOM/camera integration passed, including ambient auto-entry, stillness, tracking loss, touch without camera, permission failure, calibrated repetitions, and automatic camera stop. Actual browser layout, physical camera inference, perceived audio quality, deployment, and clinical usability are unverified. Habitat persists during a session, not across page reloads.
+
+## Phone display and rotation
+
+The **Full screen** control is always available in the header. It requests browser-native fullscreen directly from a user gesture. When the browser does not support that operation or denies it, the control expands the layout without claiming to remove browser chrome. Safari users can also add the site to their home screen for standalone display where supported. The manifest allows both orientations; the game does not forcibly lock the screen.
+
+The landscape layout puts the creek on the left and the camera and controls on the right. Lap play uses a full-width creek. Portrait retains a stacked layout. Insets account for notches and browser viewport height. The helper's prescription form may scroll within its panel on exceptionally short landscape viewports so fields remain accessible; gameplay does not scroll.
+
+`display.js` owns the fullscreen state and listeners. Display-only resizing changes canvas dimensions, not garden state, camera stream, or movement calibration. Physical screen rotation or a change in video dimensions clears the motion baseline; guided sessions require a helper to reframe and recalibrate, preserving completed repetitions. An available camera stream is reused. Visibility interruption still follows the camera privacy policy.
+
+Simulated fullscreen entry/exit, unsupported/denied fallback, listener cleanup, resizing, physical rotation, recalibration without another camera request, preservation of completed counts, and lap layout selection passed. Actual fullscreen support and CSS fit on a physical phone remain unverified.
