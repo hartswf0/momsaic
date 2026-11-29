@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#203a33"><title>ENO–CREEK · Riffle</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#203a33"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><title>ENO–CREEK · Riffle</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;--paper:#e9ead1;--light:#dbe8b7;--muted:#b9c8ad;--line:#a6bf9660;background:#1d352e;color:var(--paper)}*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}button,select,input{font:inherit;color:inherit}button,a,select,input{touch-action:manipulation}button{min-height:44px;border-radius:13px;border:1px solid var(--line);background:#29473b;color:var(--paper);padding:8px 13px;font-weight:650;cursor:pointer}button.primary{background:#dbe8b7;color:#233f32;border:none;min-height:57px;font-size:20px}button:disabled{opacity:.45;cursor:default}button.selected{border:2px solid var(--light);background:#355744}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #f9edb2;outline-offset:3px}a{color:#dce8b9;text-decoration-thickness:1px;text-underline-offset:3px}[hidden]{display:none!important}
 #app{height:100dvh;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 15%,#385449,#1b352e 72%)}
@@ -8,11 +8,100 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;fle
 #play{max-width:none;gap:7px}.play-space{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(75px,25%);gap:7px}.play-space.touch{grid-template-rows:1fr}.play-space .hero{min-height:0}.play-space #liveSlot{min-height:0;position:relative}.play-space #liveSlot .camera{position:absolute;inset:0;border:0;border-radius:inherit}.garden-label{position:absolute;top:10px;left:12px;color:#ecedd0;pointer-events:none;font:normal 17px Georgia,serif;letter-spacing:.05em;text-shadow:0 1px 5px #1d352e}.garden-caption{position:absolute;bottom:12px;left:12px;color:#dce6bd;font-size:11px;text-shadow:0 1px 4px #1d352e;pointer-events:none}.footer{display:flex;flex-direction:column;gap:6px}.statusrow{display:flex;align-items:end;justify-content:space-between;gap:8px}.statusrow h2{font:650 clamp(22px,5.5vw,32px)/1.08 system-ui,sans-serif;letter-spacing:-.035em}.statusrow .count{font-size:24px;color:#dceab9;font-weight:700;white-space:nowrap}.progress{height:6px;border-radius:99px;overflow:hidden;background:#75947950}.progress div{width:0;height:100%;background:#d2e5ad}.footer .row button{min-height:42px}.footer p{font-size:12px}.scene-link{font-size:12px;text-align:center}.opening{animation:reveal 1.6s ease-out both}@keyframes reveal{from{opacity:.45;transform:scale(1.025)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 @media(orientation:landscape) and (max-height:600px){#app{padding:6px 12px;gap:4px}header .brand{font-size:22px}header .brand small{display:none}.screen{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-content:center;align-items:center;gap:5px 13px;max-width:1100px}.screen>.hero,.screen>.camera{grid-column:1;grid-row:1/span 7;height:min(78dvh,460px)}.screen>*:not(.hero):not(.camera){grid-column:2}.screen h1{font-size:50px}.screen h2{font-size:25px}.screen p{font-size:12px}.screen button{min-height:34px;padding:6px 9px;font-size:13px}.screen button.primary{min-height:41px;font-size:17px}.fields{gap:4px}.fields label{font-size:11px}.fields input,.fields select{min-height:31px;padding:4px}.options button{min-height:42px}.screen#play{grid-template-columns:minmax(0,1fr) minmax(0,.52fr);max-width:none}.screen#play .play-space{grid-column:1;height:min(80dvh,600px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.42fr);grid-template-rows:1fr;grid-row:1/span 6}.screen#play .play-space.touch{grid-template-columns:1fr}.screen#play .footer{grid-column:2}.statusrow h2{font-size:23px}}
 @media(max-height:610px) and (orientation:portrait){#app{gap:5px}.screen{gap:5px}.screen h1{font-size:42px}.screen h2{font-size:27px}.screen button.primary{min-height:46px}.options button{min-height:43px}.fields input,.fields select{min-height:34px;padding:5px}.footer .row button{min-height:36px}}
-</style></head><body><main id="app"><header><div class="brand">ENO–CREEK<small>RIFFLE / A LIVING FIELD</small></div><div class="row"><button id="voice" aria-pressed="false">Voice off</button><button id="sound" aria-pressed="false">Sound off</button><button id="home" hidden>Home</button></div></header>
-<section id="title" class="screen center"><div class="hero title-hero"><canvas id="titleCanvas" class="opening" aria-label="An autonomous living creek"></canvas></div><div class="eyebrow">A garden, not a score</div><h1>Let the creek<br>come alive.</h1><p>Move a little. Watch a little. Rest.</p><button class="primary" id="begin">Enter the creek</button><div class="row"><button id="lap">Lap / touch</button><button id="guided">Guided exercise</button></div><p class="scene-link"><a href="../creekkeeper/?tv=1">TV &amp; multiplayer</a> · <a href="../creekkeeper/final/">Structured rehab edition</a></p></section>
-<section id="setup" class="screen" hidden><div class="hero" id="setupArt"></div><div class="eyebrow">Set the scene</div><h2 id="setupTitle">Put the phone down.</h2><p id="setupText">Helper: place the phone on a stand, then adjust the camera rather than the player.</p><div class="options" id="positions"><button data-pos="front" class="selected" aria-pressed="true">Front camera<br>Table / stand</button><button data-pos="rear" aria-pressed="false">Rear camera<br>TV / helper</button><button data-pos="lap" aria-pressed="false">Lap<br>Touch only</button></div><button class="primary" id="setupGo">Open camera</button><button id="setupVoice">Listen to setup</button><p class="fine">Start about 5–8 ft away if useful; adjust until the required body parts fit. No fixed distance.</p></section>
-<section id="rx" class="screen" hidden><div class="hero" id="exerciseArt"></div><div class="eyebrow">Helper / prescribed exercise only</div><h2>Set the movement.</h2><div class="fields"><label class="wide">Approved exercise<select id="exercise"><option value="">Choose</option><option value="knee">Seated knee extension</option><option value="slide">Heel slide</option><option value="march">Seated hip flexion</option><option value="ankle">Ankle movement</option></select></label><label>Side<select id="side"><option value="">Choose</option><option value="left">Left</option><option value="right">Right</option></select></label><label>Repetitions<input type="number" id="reps" min="1" max="30" placeholder="Enter" inputmode="numeric"></label><label class="wide">Prescribed hold (seconds; 0 if none)<input id="hold" type="number" min="0" max="10" value="0" inputmode="numeric"></label></div><label class="check"><input id="approved" type="checkbox">The clinician approved the exercise, range, count and support.</label><p id="rxError" class="error"></p><div class="row"><button id="rxBack">Back</button><button class="primary" id="rxGo">Open camera</button></div></section>
-<section id="frame" class="screen" hidden><div class="camera" id="camera"><video id="video" autoplay playsinline muted></video><canvas id="pose"></canvas><div class="brackets"></div><div id="camLabel" class="camlabel">Camera off</div></div><div class="eyebrow">Live framing</div><h2 id="frameTitle">Let the camera see you.</h2><div id="joints" class="chips"></div><p id="frameText">Ask your helper to aim the phone. Stay comfortable.</p><p id="frameError" class="error"></p><div class="row"><button id="frameBack">Back</button><button class="primary" id="capture" disabled>Record start</button></div><button id="retry" hidden>Retry camera</button></section>
-<section id="play" class="screen" hidden><div class="play-space" id="playSpace"><div class="hero"><canvas id="world" aria-label="Autonomous creek with body landmarks forming flowing tributaries"></canvas><span class="garden-label">R I F F L E</span><span class="garden-caption" id="fieldNote">Water continues, even in stillness.</span></div><div id="liveSlot" class="camera"></div></div><div class="footer"><div class="statusrow"><h2 id="playTitle">The creek listens.</h2><span id="count" class="count" hidden></span></div><p id="playHint">No race. Move only as approved.</p><div class="progress" id="progress" hidden><div id="fill"></div></div><div class="row"><button id="rest">Rest</button><button id="end">End camera</button></div><p class="fine" id="playFine">Camera observes movement, not recovery or clinical safety.</p></div></section>
-<section id="done" class="screen center" hidden><div class="hero"><canvas id="doneCanvas" aria-label="Your garden at the end of play"></canvas></div><div class="eyebrow">The creek continues</div><h2>Leave it to grow.</h2><p id="doneText">Camera off. Rest whenever you need.</p><button class="primary" id="again">Return home</button></section>
-</main><script src="theory.js?v=1"></script><script src="setup-art.js?v=1"></script><script src="garden.js?v=2"></script><script src="app.js?v=2"></script></body></html>
+/* Display-only adaptation. Keep the garden and camera state independent of layout. */
+html,body{width:100%;height:100%;overscroll-behavior:none}
+#app{height:100vh;height:100dvh;min-width:0;max-width:100%;max-height:100dvh}
+header{min-width:0;gap:6px}
+header .brand{font-size:clamp(17px,5vw,24px);flex:0 1 auto;min-width:0;white-space:nowrap}
+.display-controls{gap:5px;justify-content:flex-end;flex-shrink:0}
+header .display-controls button{flex:0 0 auto;min-height:44px;padding:6px 8px;font-size:11px;white-space:nowrap}
+#maximize{display:flex;justify-content:center;align-items:center;gap:5px;background:var(--light);color:#233f32;border:0;font-weight:800}
+#maximize svg{flex-shrink:0}
+#maximize[aria-pressed=true]{background:#355744;color:var(--paper);border:1px solid var(--line)}
+#displayNote{flex:0 0 auto;font-size:11px;text-align:center;color:#e3eacb;line-height:1.2}
+.screen-content{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.screen-content>.row button{min-width:0}
+.rotate-hint{font-size:12px;color:#c3d6b0}
+#play .play-space{min-width:0;grid-template-rows:minmax(0,1fr) minmax(100px,30%)}
+#play .play-space.touch{grid-template-rows:minmax(0,1fr)}
+#play .hero,#play #liveSlot{min-width:0}
+#play #liveSlot{width:100%;height:100%}
+#play .footer{min-width:0;min-height:0}
+#app[data-expanded=true]{gap:5px;padding-top:max(5px,env(safe-area-inset-top));padding-bottom:max(5px,env(safe-area-inset-bottom))}
+#app[data-expanded=true] header .brand small{display:none}
+#app[data-expanded=true] #play .hero{border-radius:9px}
+#app[data-expanded=true] #play .footer{gap:4px}
+#app[data-expanded=true] #play .garden-label{font-size:13px}
+@media(max-width:380px){
+ header .brand{font-size:17px;letter-spacing:.025em}
+ header .brand small{display:none}
+ header .display-controls{gap:3px}
+ header .display-controls button{font-size:10px;padding:5px 6px;min-height:42px}
+ #maximize{gap:3px}#maximize svg{width:14px;height:14px}
+}
+@media(max-width:335px){
+ header .brand{font-size:15px}
+ #maximize #maxLabel{max-width:39px;white-space:normal;line-height:1}
+ header .display-controls button{padding:4px 5px}
+}
+@media(orientation:landscape) and (min-width:480px){
+ #app{padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:5px}
+ header .brand{font-size:21px}header .brand small{display:none}
+ header .display-controls button{min-height:38px;font-size:12px}
+ .screen:not(#play){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:center;align-content:stretch;gap:12px;max-width:1200px}
+ .screen:not(#play)>.hero,.screen:not(#play)>.camera{grid-column:1;grid-row:1;align-self:stretch;height:100%;min-height:0;max-height:none}
+ .screen:not(#play)>.screen-content{grid-column:2;grid-row:1;max-height:100%;gap:5px;justify-content:center}
+ .screen-content h1{font-size:clamp(27px,7vh,52px)}
+ .screen-content h2{font-size:clamp(21px,5vh,34px)}
+ .screen-content p{font-size:clamp(11px,3vh,14px)}
+ .screen-content .eyebrow,.screen-content .fine{font-size:10px}
+ .screen-content button{min-height:36px;padding:5px 8px;font-size:13px}
+ .screen-content button.primary{min-height:43px;font-size:18px}
+ .screen-content .options button{min-height:44px}
+ .screen-content .fields{grid-template-columns:1fr 1fr 1fr;gap:4px}
+ .screen-content .fields label:last-child{grid-column:auto}
+ .screen-content .fields label{font-size:10px;line-height:1.2}
+ .screen-content .fields select,.screen-content .fields input{min-height:32px;padding:4px;font-size:13px}
+ .screen-content .check{font-size:11px;line-height:1.2}
+ .screen-content .check input{width:18px;height:18px}
+ #rx .screen-content{overflow-y:auto;overscroll-behavior:contain;justify-content:safe center}
+ #play.screen{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:7px;align-items:stretch;align-content:stretch;max-width:none}
+ #app #play .play-space{display:contents}
+ #play .play-space>.hero{grid-column:1;grid-row:1 / 3;min-height:0;height:100%;width:100%}
+ #play #liveSlot{grid-column:2;grid-row:1;min-height:0;height:100%;width:100%}
+ #play .footer{grid-column:2;grid-row:2;gap:5px;align-self:end}
+ #play .footer .statusrow h2{font-size:clamp(19px,5vh,28px)}
+ #play .footer .row button{min-height:44px;font-size:14px}
+ #play .footer p{font-size:12px}
+ #play .garden-caption{max-width:80%;font-size:11px}
+ #play .camlabel{font-size:11px}
+ #play[data-mode=touch]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ #play[data-mode=touch] .play-space>.hero{grid-column:1;grid-row:1}
+ #play[data-mode=touch] .footer{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.6fr);gap:3px 12px;align-items:center}
+ #play[data-mode=touch] .footer .statusrow{grid-column:1;grid-row:1}
+ #play[data-mode=touch] #playHint{grid-column:1;grid-row:2}
+ #play[data-mode=touch] .footer .row{grid-column:2;grid-row:1 / 3}
+ #play[data-mode=touch] #playFine{display:none}
+}
+@media(orientation:landscape) and (max-height:365px){
+ #app{gap:3px}header .display-controls button{min-height:34px;font-size:11px}
+ .screen:not(#play)>.screen-content{gap:4px}
+ .screen-content button{min-height:32px;font-size:12px;padding:4px 6px}
+ .screen-content button.primary{min-height:36px;font-size:16px}
+ .screen-content .options button{min-height:38px}
+ .screen-content .rotate-hint{display:none}
+ #play .footer{gap:4px}
+ #play .footer .row button{min-height:38px}
+ #play .footer p{font-size:11px}
+ #play #playFine{font-size:10px}
+}
+@media(orientation:portrait) and (max-height:630px){.screen-content{gap:5px}}
+@media(prefers-reduced-motion:reduce){#maximize{transition:none}}
+</style></head><body><main id="app"><header><div class="brand">ENO–CREEK<small>RIFFLE / A LIVING FIELD</small></div><div class="row display-controls"><button id="maximize" aria-pressed="false" aria-label="Full screen" title="Full screen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg><span id="maxLabel">Full screen</span></button><button id="voice" aria-pressed="false">Voice off</button><button id="sound" aria-pressed="false">Sound off</button><button id="home" hidden>Home</button></div></header><p id="displayNote" role="status" hidden></p>
+<section id="title" class="screen center"><div class="hero title-hero"><canvas id="titleCanvas" class="opening" aria-label="An autonomous living creek"></canvas></div><div class="screen-content"><div class="eyebrow">A garden, not a score</div><h1>Let the creek<br>come alive.</h1><p>Move a little. Watch a little. Rest.</p><p class="rotate-hint">Turn your phone sideways for a wider creek.</p><button class="primary" id="begin">Enter the creek</button><div class="row"><button id="lap">Lap / touch</button><button id="guided">Guided exercise</button></div><p class="scene-link"><a href="../creekkeeper/?tv=1">TV &amp; multiplayer</a> · <a href="../creekkeeper/final/">Structured rehab edition</a></p></div></section>
+<section id="setup" class="screen" hidden><div class="hero" id="setupArt"></div><div class="screen-content"><div class="eyebrow">Set the scene</div><h2 id="setupTitle">Put the phone down.</h2><p id="setupText">Helper: place the phone on a stand, then adjust the camera rather than the player.</p><div class="options" id="positions"><button data-pos="front" class="selected" aria-pressed="true">Front camera<br>Table / stand</button><button data-pos="rear" aria-pressed="false">Rear camera<br>TV / helper</button><button data-pos="lap" aria-pressed="false">Lap<br>Touch only</button></div><button class="primary" id="setupGo">Open camera</button><button id="setupVoice">Listen to setup</button><p class="fine">Start about 5–8 ft away if useful; adjust until the required body parts fit. No fixed distance.</p></div></section>
+<section id="rx" class="screen" hidden><div class="hero" id="exerciseArt"></div><div class="screen-content"><div class="eyebrow">Helper / prescribed exercise only</div><h2>Set the movement.</h2><div class="fields"><label class="wide">Approved exercise<select id="exercise"><option value="">Choose</option><option value="knee">Seated knee extension</option><option value="slide">Heel slide</option><option value="march">Seated hip flexion</option><option value="ankle">Ankle movement</option></select></label><label>Side<select id="side"><option value="">Choose</option><option value="left">Left</option><option value="right">Right</option></select></label><label>Repetitions<input type="number" id="reps" min="1" max="30" placeholder="Enter" inputmode="numeric"></label><label class="wide">Prescribed hold (seconds; 0 if none)<input id="hold" type="number" min="0" max="10" value="0" inputmode="numeric"></label></div><label class="check"><input id="approved" type="checkbox">The clinician approved the exercise, range, count and support.</label><p id="rxError" class="error"></p><div class="row"><button id="rxBack">Back</button><button class="primary" id="rxGo">Open camera</button></div></div></section>
+<section id="frame" class="screen" hidden><div class="camera" id="camera"><video id="video" autoplay playsinline muted></video><canvas id="pose"></canvas><div class="brackets"></div><div id="camLabel" class="camlabel">Camera off</div></div><div class="screen-content"><div class="eyebrow">Live framing</div><h2 id="frameTitle">Let the camera see you.</h2><div id="joints" class="chips"></div><p id="frameText">Ask your helper to aim the phone. Stay comfortable.</p><p id="frameError" class="error"></p><div class="row"><button id="frameBack">Back</button><button class="primary" id="capture" disabled>Record start</button></div><button id="retry" hidden>Retry camera</button></div></section>
+<section id="play" class="screen" data-mode="ambient" hidden><div class="play-space" id="playSpace"><div class="hero"><canvas id="world" aria-label="Autonomous creek with body landmarks forming flowing tributaries"></canvas><span class="garden-label">R I F F L E</span><span class="garden-caption" id="fieldNote">Water continues, even in stillness.</span></div><div id="liveSlot" class="camera"></div></div><div class="footer"><div class="statusrow"><h2 id="playTitle">The creek listens.</h2><span id="count" class="count" hidden></span></div><p id="playHint">No race. Move only as approved.</p><div class="progress" id="progress" hidden><div id="fill"></div></div><div class="row"><button id="rest">Rest</button><button id="end">End camera</button></div><p class="fine" id="playFine">Camera observes movement, not recovery or clinical safety.</p></div></section>
+<section id="done" class="screen center" hidden><div class="hero"><canvas id="doneCanvas" aria-label="Your garden at the end of play"></canvas></div><div class="screen-content"><div class="eyebrow">The creek continues</div><h2>Leave it to grow.</h2><p id="doneText">Camera off. Rest whenever you need.</p><button class="primary" id="again">Return home</button></div></section>
+</main><script src="theory.js?v=1"></script><script src="setup-art.js?v=1"></script><script src="garden.js?v=2"></script><script src="display.js?v=1"></script><script src="app.js?v=3"></script></body></html>
