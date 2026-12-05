@@ -1877,10 +1877,15 @@ async function next(keepVoice) {
   if (EX[id].sig !== 'free' && !SENSOR && (!SIM || Q.has('show'))) { st = 'show'; G.showT = 0; G.shown = true; } else st = 'intro';
 }
 function goHome() { if (wasFree) { wasFree = false; return showTitle(); } st = 'home'; newGame('kick'); $('title').hidden = true; home.hidden = false; xBtn.hidden = true; ambient(true); paintHome(); }
+function countedSound() {
+  if (WORLD !== 'lousewatch') { SFX.plink((G.n-1)%10); return; }
+  G.salmonAt=T;
+  if(S.snd && !window.LousewatchScene?.confirmed(AC,out,G.n)) SFX.plink((G.n-1)%10);
+}
 function rep() {
   if (!SENSOR && G.n >= reps()) return;   // I2
-  if (SENSOR) { G.n++; G.cue = 0; SFX.plink((G.n - 1) % 10); return; }   // the big screen keeps score and does the talking
-  G.n++; G.cue = 0; SFX.plink(G.n - 1); buzz(70); G.nags = 0; say(G.n + '. ' + quip('rep'), true); if (G.n >= reps()) G.end = T + 1.6; }
+  if (SENSOR) { G.n++; G.cue = 0; countedSound(); return; }   // the big screen keeps score and does the talking
+  G.n++; G.cue = 0; countedSound(); buzz(70); G.nags = 0; say(G.n + '. ' + quip('rep'), true); if (G.n >= reps()) G.end = T + 1.6; }
 function finish() { const whole = G.n >= reps(); logReps(G.id, G.n, whole); sessDone++; st = 'done'; G.doneAt = T; if (whole) { SFX.win(); say(quip('done'), true); } else say(G.n ? 'Saved. Rest now.' : 'Resting.', true); }
 xBtn.onclick = () => { if (SENSOR) { netLeave(); location.href = location.pathname; return; } if (st === 'tv') { netLeave(); try { speechSynthesis.cancel(); } catch (e) { note('sync', e); } return showTitle(); } if (st === 'howto') { S.seenIntro = true; save(); } if (st === 'play' && G.n) logReps(G.id, G.n, false); queue = []; try { speechSynthesis.cancel(); } catch (e) { note('sync', e); } goHome(); };
 cv.addEventListener('pointerdown', () => { if (touchZero()) return; if (st === 'done' && T - G.doneAt > .6) next(); else if (st === 'howto' && HW.t > .4) howNext(); else if (st === 'show' && G.showT > .5) { if (G.showT < SHOW_A) G.showT = SHOW_A; else if (G.showT < SHOW_C) G.showT = SHOW_C; else { st = 'intro'; G.sd = 0; G.hold = 0; } } });
@@ -1918,11 +1923,9 @@ function zeroHint(y) {                        // said on screen all the time, so
 }
 function fire(side) {   // one rep: rings leave the working limb, something comes back to the creek
   G.side = side || 0; G.fireAt = T; G.idle = 0;
-  creN++; addCreature(CRE, KIND[G.id] ?? creN % 4, creN); G.fx.push({ k: 'ring', x: ACT.x, ex: ACT.x, ey: ACT.y, t: 0 }); if (WORLD === 'mine') chirp(); else SFX.splash();
+  creN++; addCreature(CRE, KIND[G.id] ?? creN % 4, creN); G.fx.push({ k: 'ring', x: ACT.x, ex: ACT.x, ey: ACT.y, t: 0 }); if (WORLD === 'mine') chirp(); else if(WORLD !== 'lousewatch') SFX.splash();
   if (G.id === 'flex') { const k = KINDS[(Math.random() * KINDS.length) | 0]; G.got[k] = (G.got[k] || 0) + 1; }
-  const before = G.n;
   rep();
-  if(G.n>before) G.salmonAt=T;
 }
 
 function update(dt) {
@@ -2601,6 +2604,15 @@ function draw() {
   if (st === 'play') {
     const lost = !timed && G.lost > 1;
     if (lost && PLACE !== 'leg') coach(true);
+    else if(WORLD==='lousewatch'){
+      const verb=VERB[G.id]||VERB.free, phase=stepNow();
+      const label=phase===1?'Hold':phase===2?verb[2]:verb[0];
+      const x=W/2,y=H*.18; c.save();c.textAlign='center';c.textBaseline='middle';
+      c.shadowColor='#052632';c.shadowBlur=8;c.fillStyle=C.cream;
+      c.font='600 '+Math.min(34,Math.max(19,u*6))+'px system-ui';c.fillText(label,x,y);
+      c.font='500 '+Math.max(15,u*3.6)+'px system-ui';c.fillText(G.n+' / '+reps(),x,y+Math.max(30,u*8));c.restore();
+      zeroHint(H-Math.max(u*8,38));cmdRing();return;
+    }
     else {
       // the body's signal as two side rails: they fill toward the top, and turn green while the hold counts
       const s = clamp(G.sd, 0, 1), bw = Math.max(12, u * 3.4), y0 = H * .16, bh = H * .66, on = G.hold > 0 || s >= 1;
