@@ -1403,7 +1403,7 @@ module.exports = QRCode;
 })(window);
 
 </script>
-<script src="lousewatch/therapy-scene.js"></script>
+<script src="lousewatch/therapy-scene.js?v=mobile2"></script>
 <script type="module">
 /* Riffle — a creek played with the body, for hip-fracture rehabilitation.
    Pose: MediaPipe PoseLandmarker (lite) on the phone's front camera. All art is canvas-drawn except the
@@ -1880,7 +1880,7 @@ function goHome() { if (wasFree) { wasFree = false; return showTitle(); } st = '
 function countedSound() {
   if (WORLD !== 'lousewatch') { SFX.plink((G.n-1)%10); return; }
   G.salmonAt=T;
-  if(S.snd && !window.LousewatchScene?.confirmed(AC,out,G.n)) SFX.plink((G.n-1)%10);
+  if(S.snd && !window.LousewatchScene?.confirmed?.(AC,out,G.n)) SFX.plink((G.n-1)%10);
 }
 function rep() {
   if (!SENSOR && G.n >= reps()) return;   // I2

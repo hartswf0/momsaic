@@ -16,7 +16,7 @@ function unlockFishAudio(){
  fishAudio??=new Context();fishAudio.resume().catch(()=>{});}catch{}
 }
 function countedFish(n){
- if(ui.voice&&fishScene()&&fishAudio)root.LousewatchScene.confirmed(fishAudio,fishAudio.destination,n);
+ if(ui.voice&&fishScene()&&fishAudio)root.LousewatchScene.confirmed?.(fishAudio,fishAudio.destination,n);
 }
 function selectScene(){
  document.getElementById('app').classList.toggle('fish-world',fishScene());
