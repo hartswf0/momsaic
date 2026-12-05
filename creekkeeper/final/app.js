@@ -9,8 +9,17 @@ const ui={screen:'title',placement:'front',voice:false,mode:null,notice:'',calSt
 const sensor={generation:0,stream:null,model:null,modelPending:null,raf:0,wake:null,lastFrame:-1,lastInfer:-1,started:0,lastActivity:0,mirror:true,modelStatus:'idle',error:'',track:null};
 const session={config:null,start:null,cal:null,cycle:null,samples:[],landmarks:[],measure:null,anchor:null,background:null,bgCheckAt:0,manualRest:false,needsReframe:false,pulseAt:-1e9,lastCue:'',lastSpeech:-1e9,touchCount:0,lastRender:0,worldHealth:0,backgroundUnavailable:false};
 const fishScene=()=>$('scene').value==='lousewatch' && !!root.LousewatchScene;
-let clearedAt=-Infinity;
+let clearedAt=-Infinity,fishAudio=null;
+function unlockFishAudio(){
+ if(!ui.voice||!fishScene())return;
+ try{const Context=root.AudioContext||root.webkitAudioContext;if(!Context)return;
+ fishAudio??=new Context();fishAudio.resume().catch(()=>{});}catch{}
+}
+function countedFish(n){
+ if(ui.voice&&fishScene()&&fishAudio)root.LousewatchScene.confirmed(fishAudio,fishAudio.destination,n);
+}
 function selectScene(){
+ document.getElementById('app').classList.toggle('fish-world',fishScene());
  if(fishScene())root.LousewatchScene.load();
  setText('worldTitle',fishScene()?'Clear the salmon.':'Bring the creek back.');
  setText('sceneIntro',fishScene()?'Each completed repetition clears a salmon. In lap mode, a tap clears one.':'Move as approved. Watch the water, plants and animals respond.');
@@ -225,7 +234,7 @@ function processCycle(m,t,changed){
  if(result.event==='ready'){say(T.EXERCISES[session.config.exercise].out)}
  if(result.event==='endpoint'){sensor.lastActivity=t;session.pulseAt=t;if(session.cycle.phase==='HOLD')say('Hold only as prescribed.');else say('Return to your starting position.')}
  if(result.event==='return')say('Return to your starting position.');
- if(result.event==='rep'||result.event==='complete'){clearedAt=t;sensor.lastActivity=t;session.pulseAt=t;session.worldHealth=session.cycle.count/session.cycle.limit;say(result.event==='complete'?'Session complete. Rest comfortably.':'Water clears. Rest whenever you need.')}
+ if(result.event==='rep'||result.event==='complete'){clearedAt=t;countedFish(session.cycle.count);sensor.lastActivity=t;session.pulseAt=t;session.worldHealth=session.cycle.count/session.cycle.limit;say(result.event==='complete'?'Session complete. Rest comfortably.':'Water clears. Rest whenever you need.')}
  if(result.event==='complete'){renderGame();finish(true);return}
  renderGame();
 }
@@ -307,13 +316,14 @@ function finish(complete){
  say(complete?'Session complete. Rest comfortably.':'Camera off. Rest comfortably.',ui.voice);
 }
 function touchStart(){
+ unlockFishAudio();
  stopCamera();clearSession();ui.mode='touch';ui.notice='';$('gameCam').hidden=true;$('game').querySelector('.game-body').classList.add('touch-mode');$('phases').hidden=true;
  setText('rest',fishScene()?'Clear one salmon':'Make a ripple');setText('end','Finish');show('game');renderGame();startLoop();
 }
 function touchEvent(){
  if(ui.mode!=='touch'||ui.screen!=='game')return;
  const now=performance.now();if(now-session.pulseAt<500)return;
- if(session.touchCount>=5)return;clearedAt=now;session.touchCount=Math.min(5,session.touchCount+1);session.worldHealth=session.touchCount/5;session.pulseAt=now;renderGame();if(session.touchCount===5)say(fishScene()?'The salmon are clear.':'The creek is restored.');
+ if(session.touchCount>=5)return;clearedAt=now;session.touchCount=Math.min(5,session.touchCount+1);countedFish(session.touchCount);session.worldHealth=session.touchCount/5;session.pulseAt=now;renderGame();if(session.touchCount===5)say(fishScene()?'The salmon are clear.':'The creek is restored.');
 }
 function rest(){
  if(ui.mode==='touch'){touchEvent();return}
@@ -328,6 +338,7 @@ function beginPrescription(){
  show('prescribe');$('prescribeArt').innerHTML=A.demonstration($('exercise').value||'knee');say('Helper: choose the exercise and repetitions already prescribed.');
 }
 function readPrescription(){
+ unlockFishAudio();
  const ex=$('exercise').value,side=$('side').value,repsText=$('reps').value,holdText=$('hold').value;
  if(!repsText||holdText===''){setText('rxError','Enter prescribed repetitions and hold.');return}
  const config=T.prescription(ex,side,Number(repsText),Number(holdText)*1000);
@@ -340,7 +351,7 @@ $('scene').onchange=selectScene;selectScene();
 $('begin').onclick=()=>{show('setup');setPlacement(ui.placement);say('Ask a helper to place the phone. Keep the player comfortable.')};
 $('quickTouch').onclick=()=>{show('setup');setPlacement('lap')};
 $('hearIntro').onclick=()=>say('Put the phone on a stable table or stand. Have a helper aim the camera at the required joints. Adjust the camera, not the player. A television can mirror the screen. Choose a prescribed exercise only with your clinician’s approval. Rest at any time. Touch play on your lap does not use a camera.',true);
-$('voice').onclick=()=>{ui.voice=!ui.voice;$('voice').setAttribute('aria-pressed',String(ui.voice));setText('voice',ui.voice?'Voice on':'Listen');if(ui.voice)say('Spoken instructions on.',true);else stopSpeech()};
+$('voice').onclick=()=>{ui.voice=!ui.voice;if(ui.voice)unlockFishAudio();else fishAudio?.suspend().catch(()=>{});$('voice').setAttribute('aria-pressed',String(ui.voice));setText('voice',ui.voice?'Voice on':'Listen');if(ui.voice)say('Spoken instructions on.',true);else stopSpeech()};
 $('home').onclick=goHome;$('again').onclick=goHome;
 $('placements').querySelectorAll('button').forEach(b=>b.onclick=()=>setPlacement(b.dataset.choice));
 $('setupNext').onclick=beginPrescription;$('rxBack').onclick=()=>show('setup');$('exercise').onchange=()=>{$('prescribeArt').innerHTML=A.demonstration($('exercise').value||'knee')};

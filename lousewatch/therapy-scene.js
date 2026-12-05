@@ -2,9 +2,14 @@
 (() => {
   const base = document.currentScript.src;
   const clamp = n => Math.min(1, Math.max(0, n));
-  let fish, node;
+  let fish, node, soundModule;
+  function confirmed(ctx, output, count) {
+    if(!ctx || !output || !soundModule || ctx.state !== 'running') return false;
+    soundModule.clearCue(ctx,output,count);return true;
+  }
   function load() {
     if (fish) return;
+    import(new URL('sound.js',base).href).then(m=>{soundModule=m}).catch(()=>{});
     fish = new Image(); node = new Image();
     fish.src = new URL('salmon.webp', base);
     node.src = new URL('node.png', base);
@@ -61,5 +66,5 @@
     }
     c.restore();
   }
-  window.LousewatchScene = {load, draw};
+  window.LousewatchScene = {load, draw, confirmed};
 })();
