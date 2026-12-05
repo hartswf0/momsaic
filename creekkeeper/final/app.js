@@ -8,6 +8,17 @@ const MAX_SESSION_MS=30*60*1000,MAX_IDLE_MS=5*60*1000,INFER_MS=115;
 const ui={screen:'title',placement:'front',voice:false,mode:null,notice:'',calStage:'start',preserve:0};
 const sensor={generation:0,stream:null,model:null,modelPending:null,raf:0,wake:null,lastFrame:-1,lastInfer:-1,started:0,lastActivity:0,mirror:true,modelStatus:'idle',error:'',track:null};
 const session={config:null,start:null,cal:null,cycle:null,samples:[],landmarks:[],measure:null,anchor:null,background:null,bgCheckAt:0,manualRest:false,needsReframe:false,pulseAt:-1e9,lastCue:'',lastSpeech:-1e9,touchCount:0,lastRender:0,worldHealth:0,backgroundUnavailable:false};
+const fishScene=()=>$('scene').value==='lousewatch' && !!root.LousewatchScene;
+let clearedAt=-Infinity;
+function selectScene(){
+ if(fishScene())root.LousewatchScene.load();
+ setText('worldTitle',fishScene()?'Clear the salmon.':'Bring the creek back.');
+ setText('sceneIntro',fishScene()?'Each completed repetition clears a salmon. In lap mode, a tap clears one.':'Move as approved. Watch the water, plants and animals respond.');
+ world.setAttribute('aria-label',fishScene()?'Salmon and optical cleaning robot':'Watershed with the tracked body as branching water channels');
+}
+function drawFish(canvas,t,count,goal,progress,resting,pulseAge){
+ root.LousewatchScene.draw(canvas.getContext('2d'),canvas.width,canvas.height,{time:t/1000,count,goal,progress,resting,pulseAge});
+}
 const video=$('video'),pose=$('pose'),world=$('world'),pc=pose.getContext('2d');
 const borderCanvas=document.createElement('canvas');borderCanvas.width=32;borderCanvas.height=24;
 const borderContext=borderCanvas.getContext('2d',{willReadFrequently:true});
@@ -45,6 +56,7 @@ function setPlacement(value){
  setText('setupNext',value==='lap'?'Play by touch':'Next');
 }
 function clearSession(keepConfig=false){
+ clearedAt=-Infinity;
  session.start=null;session.cal=null;session.cycle=null;session.samples=[];session.landmarks=[];session.measure=null;session.anchor=null;session.background=null;session.backgroundUnavailable=false;session.bgCheckAt=0;session.manualRest=false;session.needsReframe=false;session.lastCue='';session.touchCount=0;session.worldHealth=0;session.pulseAt=-1e9;session.lastRender=0;
  if(!keepConfig)session.config=null;
 }
@@ -213,7 +225,7 @@ function processCycle(m,t,changed){
  if(result.event==='ready'){say(T.EXERCISES[session.config.exercise].out)}
  if(result.event==='endpoint'){sensor.lastActivity=t;session.pulseAt=t;if(session.cycle.phase==='HOLD')say('Hold only as prescribed.');else say('Return to your starting position.')}
  if(result.event==='return')say('Return to your starting position.');
- if(result.event==='rep'||result.event==='complete'){sensor.lastActivity=t;session.pulseAt=t;session.worldHealth=session.cycle.count/session.cycle.limit;say(result.event==='complete'?'Session complete. Rest comfortably.':'Water clears. Rest whenever you need.')}
+ if(result.event==='rep'||result.event==='complete'){clearedAt=t;sensor.lastActivity=t;session.pulseAt=t;session.worldHealth=session.cycle.count/session.cycle.limit;say(result.event==='complete'?'Session complete. Rest comfortably.':'Water clears. Rest whenever you need.')}
  if(result.event==='complete'){renderGame();finish(true);return}
  renderGame();
 }
@@ -246,7 +258,7 @@ function infer(t){
 function renderGame(){
  if(ui.screen!=='game')return;
  if(ui.mode==='touch'){
-  setText('gameTitle',session.touchCount>=5?'Creek restored':'Touch the water');setText('count',session.touchCount+' / 5');setText('gameText','Touch play · no exercise measurement.');$('movement').style.width=(session.touchCount/5*100)+'%';return
+  setText('gameTitle',session.touchCount>=5?(fishScene()?'Salmon cleared':'Creek restored'):(fishScene()?'Tap to clear a salmon':'Touch the water'));setText('count',session.touchCount+' / 5');setText('gameText','Touch play · no exercise measurement.');$('movement').style.width=(session.touchCount/5*100)+'%';return
  }
  const s=session.cycle;if(!s)return;
  const ex=T.EXERCISES[session.config.exercise];
@@ -263,6 +275,10 @@ function drawWorld(t){
  session.lastRender=t;const r=world.getBoundingClientRect(),d=Math.min(root.devicePixelRatio||1,1.25);
  const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));
  if(world.width!==w||world.height!==h){world.width=w;world.height=h}
+ if(fishScene()){
+  const touch=ui.mode==='touch',resting=!touch&&(session.needsReframe||session.manualRest||!session.measure?.valid);
+  drawFish(world,t,touch?session.touchCount:session.cycle?.count||0,touch?5:session.config.reps,resting?0:session.cycle?.progress||0,resting,(t-clearedAt)/1000);return
+ }
  A.creek(world,{time:t,health:session.worldHealth,points:ui.mode==='guided'&&!session.manualRest?session.landmarks:[],progress:session.cycle?.progress||0,pulseAge:(t-session.pulseAt)/1000,lost:session.needsReframe||!!(ui.mode==='guided'&&!session.measure?.valid)});
 }
 function startLoop(){
@@ -285,19 +301,19 @@ function startLoop(){
 function finish(complete){
  const done=ui.mode==='guided'?session.cycle?.count||ui.preserve:session.touchCount;
  const total=ui.mode==='guided'?session.config?.reps||0:5;
- stopCamera();stopSpeech();show('done');const canvas=$('doneWorld'),bounds=canvas.getBoundingClientRect();canvas.width=Math.max(1,Math.round(bounds.width));canvas.height=Math.max(1,Math.round(bounds.height));A.creek(canvas,{time:0,health:session.worldHealth,points:[],progress:0,pulseAge:99,lost:false});
- setText('doneTitle',complete?'Creek restored.':'Enough for now.');
- setText('doneText',ui.mode==='guided'?done+' / '+total+' game-detected repetitions. This is not a medical assessment. Rest comfortably.':'The creek is here whenever you want to return.');
+ stopCamera();stopSpeech();show('done');const canvas=$('doneWorld'),bounds=canvas.getBoundingClientRect();canvas.width=Math.max(1,Math.round(bounds.width));canvas.height=Math.max(1,Math.round(bounds.height));if(fishScene())drawFish(canvas,0,done,total,0,true,99);else A.creek(canvas,{time:0,health:session.worldHealth,points:[],progress:0,pulseAge:99,lost:false});
+ setText('doneTitle',complete?(fishScene()?'Salmon cleared.':'Creek restored.'):'Enough for now.');
+ setText('doneText',ui.mode==='guided'?done+' / '+total+' game-detected repetitions. This is not a medical assessment. Rest comfortably.':fishScene()?done+' / '+total+' salmon cleared by touch.':'The creek is here whenever you want to return.');
  say(complete?'Session complete. Rest comfortably.':'Camera off. Rest comfortably.',ui.voice);
 }
 function touchStart(){
  stopCamera();clearSession();ui.mode='touch';ui.notice='';$('gameCam').hidden=true;$('game').querySelector('.game-body').classList.add('touch-mode');$('phases').hidden=true;
- setText('rest','Make a ripple');setText('end','Finish');show('game');renderGame();startLoop();
+ setText('rest',fishScene()?'Clear one salmon':'Make a ripple');setText('end','Finish');show('game');renderGame();startLoop();
 }
 function touchEvent(){
  if(ui.mode!=='touch'||ui.screen!=='game')return;
  const now=performance.now();if(now-session.pulseAt<500)return;
- session.touchCount=Math.min(5,session.touchCount+1);session.worldHealth=session.touchCount/5;session.pulseAt=now;renderGame();if(session.touchCount===5)say('The creek is restored.');
+ if(session.touchCount>=5)return;clearedAt=now;session.touchCount=Math.min(5,session.touchCount+1);session.worldHealth=session.touchCount/5;session.pulseAt=now;renderGame();if(session.touchCount===5)say(fishScene()?'The salmon are clear.':'The creek is restored.');
 }
 function rest(){
  if(ui.mode==='touch'){touchEvent();return}
@@ -319,6 +335,8 @@ function readPrescription(){
  clearSession();session.config=config;ui.notice='';$('gameCam').hidden=false;setText('end','End');calibrationScreen(0);startCamera();
 }
 $('titleArt').innerHTML=A.title();$('setupArt').innerHTML=A.setup('front');$('prescribeArt').innerHTML=A.demonstration('knee');
+if(new URLSearchParams(location.search).get('scene')==='lousewatch')$('scene').value='lousewatch';
+$('scene').onchange=selectScene;selectScene();
 $('begin').onclick=()=>{show('setup');setPlacement(ui.placement);say('Ask a helper to place the phone. Keep the player comfortable.')};
 $('quickTouch').onclick=()=>{show('setup');setPlacement('lap')};
 $('hearIntro').onclick=()=>say('Put the phone on a stable table or stand. Have a helper aim the camera at the required joints. Adjust the camera, not the player. A television can mirror the screen. Choose a prescribed exercise only with your clinician’s approval. Rest at any time. Touch play on your lap does not use a camera.',true);

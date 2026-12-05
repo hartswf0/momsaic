@@ -106,7 +106,7 @@ h1 svg{width:1.3em;height:1.3em}
     <button class="rb" id="all" style="order:1" aria-label="Play all"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12.5-7.5a1 1 0 0 0 0-1.8L8.5 3.6A1 1 0 0 0 7 4.5z"/></svg></button>
   </div>
 </div>
-<div id="title" hidden><input id="nm" hidden maxlength="10" placeholder="YOUR NAME" autocomplete="off" aria-label="Your name"><button id="go">START</button><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button id="big" class="t2">PLAY TOGETHER</button><button id="mine" class="t2">MY EXERCISES</button><button id="how" class="t2">PHONE ELSEWHERE</button><button id="fs" class="t2">FULL SCREEN</button></div></div>
+<div id="title" hidden><input id="nm" hidden maxlength="10" placeholder="YOUR NAME" autocomplete="off" aria-label="Your name"><button id="go">START</button><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button id="big" class="t2">PLAY TOGETHER</button><button id="mine" class="t2">MY EXERCISES</button><button id="fishSet" class="t2">LOUSEWATCH</button><button id="how" class="t2">PHONE ELSEWHERE</button><button id="fs" class="t2">FULL SCREEN</button></div></div>
 <div id="place" hidden>
   <h2>WHERE IS THE PHONE?</h2>
   <button class="pc" data-p="leg"><canvas></canvas><div><b>ON MY LEG</b><span>Hold it flat on your thigh. It feels your leg move. You can see it and tap it.</span></div></button>
@@ -1403,6 +1403,7 @@ module.exports = QRCode;
 })(window);
 
 </script>
+<script src="lousewatch/therapy-scene.js"></script>
 <script type="module">
 /* Riffle — a creek played with the body, for hip-fracture rehabilitation.
    Pose: MediaPipe PoseLandmarker (lite) on the phone's front camera. All art is canvas-drawn except the
@@ -1636,7 +1637,14 @@ song.addEventListener('error', () => { if (/\.mp3$/.test(song.src)) { loadTrack(
    help  someone else holds the phone, points the back camera at the player, and taps for them. */
 let PLACE = Q.get('place') || S.place || 'leg';
 let AUTO = false;
-let WORLD = Q.get('world') === 'mine' || (!Q.get('world') && S.world === 'mine') ? 'mine' : 'creek';   // level 1 the creek, level 2 the coal mine
+const worlds = ['creek','mine','lousewatch'];
+const requestedWorld = Q.get('world') || S.world;
+let WORLD = worlds.includes(requestedWorld) ? requestedWorld : 'creek';
+function chooseWorld(value){
+ WORLD = value;
+ if (value === 'lousewatch') window.LousewatchScene?.load();
+}
+chooseWorld(WORLD);   // level 1 the creek, level 2 the coal mine
 const TAMP = { free: [13, 13, 13], march: [9, 15, 22], flex: [14, 24, 36], stand: [38, 52, 66], slide: [12, 22, 34], abd: [7, 12, 17], ext: [6, 10, 14] };   // degrees of thigh tilt for small / medium / large
 const TILT = { g: null, base: null, t: -9, ang: 0, on: false, denied: false };
 const isTimed = id => EX[id].sig === 'timer' || PACED || (PLACE === 'leg' && !TAMP[id]);
@@ -1854,7 +1862,7 @@ async function next(keepVoice) {
   const id = queue.shift();
   if (!id) { if (sessDone) say(quip('end') + (PLACE === 'prop' && camOn ? ' Raise one arm to go again.' : '')); return goHome(); }
   if (id === 'free' && sessDone) keepVoice = true;
-  if (AUTO && !Q.get('world')) WORLD = sessDone % 2 ? 'mine' : 'creek';   // level 1, then level 2, then level 1
+  if (AUTO && WORLD !== 'lousewatch' && !Q.get('world')) WORLD = sessDone % 2 ? 'mine' : 'creek';   // level 1, then level 2, then level 1
   newGame(id); home.hidden = true; xBtn.hidden = false; audio(); ambient(true); music(true); wake();
   if (id === 'free' && sessDone) say('Again, when you are ready.'); else say(PLACE === 'leg' ? (id === 'free' ? '' : VO[id][0] + '. ') + (isTimed(id) ? 'Follow my voice.' : 'Phone flat on your thigh. Leg down. Tap the screen.') : id === 'free' ? 'Put the phone where it can see you.' : `${VO[id][0]}. ${VO[id][1]}.`, !keepVoice);
   TILT.base = null;
@@ -1912,7 +1920,9 @@ function fire(side) {   // one rep: rings leave the working limb, something come
   G.side = side || 0; G.fireAt = T; G.idle = 0;
   creN++; addCreature(CRE, KIND[G.id] ?? creN % 4, creN); G.fx.push({ k: 'ring', x: ACT.x, ex: ACT.x, ey: ACT.y, t: 0 }); if (WORLD === 'mine') chirp(); else SFX.splash();
   if (G.id === 'flex') { const k = KINDS[(Math.random() * KINDS.length) | 0]; G.got[k] = (G.got[k] || 0) + 1; }
+  const before = G.n;
   rep();
+  if(G.n>before) G.salmonAt=T;
 }
 
 function update(dt) {
@@ -2578,7 +2588,9 @@ function draw() {
   if (st === 'howto') return sceneHow();
   if (st === 'home') { sceneHome(); cmdRing(); return; }
   if (st === 'load') { creek(H * .3, H * .86); c.fillStyle = '#0e2226aa'; c.fillRect(0, 0, W, H); for (let i = 0; i < 3; i++) { const k = (T * .6 + i / 3) % 1; c.globalAlpha = 1 - k; c.strokeStyle = C.cream; c.lineWidth = u; c.beginPath(); c.ellipse(W / 2, H / 2, u * 30 * k, u * 9 * k, 0, 0, TAU); c.stroke(); } c.globalAlpha = 1; return; }
-  SCENES[G.id]();
+  if (WORLD === 'lousewatch' && window.LousewatchScene && (st === 'play' || st === 'done')) {
+    window.LousewatchScene.draw(c,W,H,{time:T,count:G.n,goal:reps(),progress:G.sd||0,resting:st==='done'||G.lost>1,pulseAge:T-(G.salmonAt??-Infinity)});
+  } else SCENES[G.id]();
   const land = W > H, e = EX[G.id], timed = isTimed(G.id), lying = e.env === 'bed';
   if (st === 'show') { showCard(); cmdRing(); return; }
   if (st === 'intro') {
@@ -2757,6 +2769,8 @@ function openSetup() {
     <p>Tick each exercise the physical therapist prescribed. Set its repetitions. Leave the rest unticked: unticked exercises do not appear.</p>
     <p>Set Small, Medium or Large: how far the leg must move before a rep counts. Moving further, faster or longer adds nothing. The camera estimates movement. It does not measure joint angle or weight on the leg.</p>
     ${ENVS.map(env => `<h3>${ENVN[env]}</h3>` + IDS.filter(id => EX[id].env === env).map(row).join('')).join('')}
+    <h3>Play scene</h3><label>Exercise world <select id="playWorld"><option value="creek">Creek</option><option value="mine">Coal mine</option><option value="lousewatch">Lousewatch · salmon</option></select></label>
+    <p>In Lousewatch, each counted repetition clears a salmon. Camera, paced and helper counts follow the selected exercise.</p><p><a style="color:inherit" href="lousewatch/">Open touch arcade</a></p>
     <h3>Sound</h3>
     <div class="row tg"><label><input type="checkbox" data-k="voice"${S.voice ? ' checked' : ''}>Spoken prompts and counting</label></div>
     <div class="row tg"><label><input type="checkbox" data-k="snd"${S.snd ? ' checked' : ''}>Creek sounds and movement tone</label></div>
@@ -2765,6 +2779,8 @@ function openSetup() {
     <h3>Song</h3><div class="row" style="grid-template-columns:minmax(0,1fr)"><select id="trk" aria-label="Song">${TRACKS.map((t, i) => `<option value="${i}"${i === S.track % TRACKS.length ? ' selected' : ''}>${t.replace(/_/g, ':')}</option>`).join('')}</select></div>
     <p>Deep Sea Voyage, from the VOLHOLLA album. Creek recordings are public-domain (CC0) sounds from Freesound.</p></div>`;
   el.hidden = false; el.scrollTop = 0;
+  $('playWorld').value=WORLD;
+  $('playWorld').onchange=e=>{chooseWorld(e.target.value);S.world=WORLD;save()};
   $('sx').onclick = () => { el.hidden = true; paintHome(); };
   el.querySelectorAll('input[data-k]').forEach(i => i.onchange = () => { S[i.dataset.k] = i.checked; save(); if (i.dataset.k === 'music') music(S.music); if (i.dataset.k === 'snd' && S.snd) audio(); });
   $('trk').onchange = ev => { S.track = +ev.target.value; save(); songErr = 0; loadTrack(); if (S.music) song.play().catch(e => note('async', e)); };
@@ -2780,6 +2796,7 @@ if (!enabled(S.env).length) { const e2 = ENVS.find(v => enabled(v).length); if (
 paintHome(); requestAnimationFrame(frame);
 $('go').onclick = () => { audio(); ambient(true); wake(); plip(820, .2); begin(['free', 'free', 'free']); };   // one tap. The phone is assumed to be on the leg; PHONE ELSEWHERE is for when it is not   // one tap: straight into free movement, three sets of ten
 $('where').onclick = () => { home.hidden = true; openPlace(() => { home.hidden = false; paintHome(); }); };
+$('fishSet').onclick = () => { chooseWorld('lousewatch'); wasFree=false;goHome();if(!enabled(S.env).length)openSetup(); };
 $('mine').onclick = () => { audio(); ambient(true); wasFree = false; goHome(); };
 $('how').onclick = () => { audio(); openPlace(() => begin(['free', 'free', 'free'])); }; $('help').onclick = howStart;
 function selfTest() {   // the invariants, exercised. Open the page with ?selftest
@@ -2807,13 +2824,14 @@ function selfTest() {   // the invariants, exercised. Open the page with ?selfte
   ok('the room holds no more players than there are colours', (() => { const keep = [TV.pl, TV.order]; TV.pl = {}; TV.order = []; let added = 0; for (let i = 0; i < 20; i++) if (tvAdd('t' + i, 'T')) added++; TV.pl = keep[0]; TV.order = keep[1]; return added === PCOL.length; })());
   ok('zero() puts the rep machine back at rest', (() => { G.hold = .4; G.rs = 'ret'; G.sd = .9; G.stuck = 5; zero(false); return G.hold === 0 && G.rs === 'ready' && G.sd === 0 && G.stuck === 0; })());
   ok('after zero a full excursion still counts exactly once', (() => { const m = { rs: 'ret', hold: .3 }; Object.assign(m, { hold: 0, rs: 'ready' }); let n = 0; for (let i = 0; i < 100; i++) if (repStep(m, 1.2, .02, .5)) n++; return n === 1; })());
-  ok('the level is one of the two that exist', WORLD === 'creek' || WORLD === 'mine');
+  ok('the selected play scene exists', worlds.includes(WORLD));
   ok('I4 mended-water fraction is a fraction', baseHealth() >= 0 && baseHealth() <= 1);
   const pre = document.createElement('pre'); pre.id = 'selftest'; pre.style.cssText = 'position:fixed;inset:0;margin:0;padding:16px;overflow:auto;background:#0e2226;color:#f6f0e0;font:14px/1.5 ui-monospace,monospace;z-index:9'; pre.textContent = out.join('\n') + '\n\n' + (out.some(l => l.startsWith('FAIL')) ? 'SOME CHECKS FAILED' : 'ALL ' + out.length + ' CHECKS PASSED'); document.body.appendChild(pre);
   window.__selftest = out;
 }
 if (Q.has('selftest')) selfTest();
 if (Q.get('g') && EX[Q.get('g')]) begin([Q.get('g')]);
+else if (Q.get('world')==='lousewatch' && !Q.has('join') && !Q.has('selftest')) {goHome();if(!enabled(S.env).length)openSetup();}
 else if (!Q.has('notitle')) showTitle();
 $('big').onclick = tvStart;
 /* Full screen. The first tap anywhere asks for it, because a browser only grants it inside a tap. Where the browser has
