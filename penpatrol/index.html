@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Exported from hartswf0/stelline-orb @ 337adc8 (tools/pen-patrol). Do not edit here: change the source and re-export. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d4a57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pen Patrol — laser vs sea lice</title>
+<meta name="description" content="Pen Patrol: a phone game. Steer an underwater laser robot along its cable and zap sea lice off farmed salmon, by touch or, in therapy mode, with a prescribed exercise counted by the camera.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #0d4a57; color: #eafcff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; overscroll-behavior: none; }
+  #scene { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
+  .hud { position: fixed; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 10px) 14px 0; pointer-events: none;
+    display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  .big { font-size: 30px; font-weight: 800; letter-spacing: .02em; line-height: 1; }
+  .small { font-size: 12px; opacity: .85; letter-spacing: .06em; text-transform: uppercase; }
+  .right { text-align: right; }
+  .meter { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .04em; }
+  .track { flex: 1; height: 9px; border-radius: 6px; background: rgba(0,0,0,.35); overflow: hidden; border: 1px solid rgba(255,255,255,.25); }
+  #liceBar { height: 100%; width: 0; background: #46ff7a; transition: width .25s, background .25s; }
+  .toast { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.9); opacity: 0; pointer-events: none;
+    font-weight: 800; font-size: 22px; color: #9dffbb; text-shadow: 0 2px 8px rgba(0,0,0,.6); transition: opacity .15s, transform .15s; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .toast.bad { color: #ff8f78; }
+  .hint { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 12px); text-align: center; font-size: 13px;
+    opacity: .8; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.6); padding: 0 16px; }
+  .panel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 22px;
+    background: radial-gradient(ellipse at 50% 40%, rgba(13,74,87,.55), rgba(3,22,28,.92)); z-index: 5; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .panel.hidden { display: none; }
+  .card { max-width: 380px; width: 100%; text-align: center; }
+  .card h1 { font-size: 40px; font-weight: 900; letter-spacing: .01em; line-height: 1.05; }
+  .card h1 span { color: #46ff7a; }
+  .card p { margin: 12px 0; font-size: 15px; line-height: 1.45; opacity: .92; }
+  .card ul { text-align: left; margin: 14px auto; font-size: 14px; line-height: 1.5; padding-left: 20px; max-width: 320px; }
+  .card button { margin-top: 14px; font: inherit; font-weight: 800; font-size: 20px; padding: 14px 40px; border-radius: 40px; border: 0;
+    color: #062a12; background: #46ff7a; box-shadow: 0 0 24px rgba(70,255,122,.45); cursor: pointer; }
+  .card .fine { font-size: 11px; opacity: .6; margin-top: 18px; }
+  .card .fine a { color: inherit; }
+  .stat { font-size: 46px; font-weight: 900; color: #46ff7a; }
+  #fx { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; pointer-events: none; }
+  .card button.alt { background: transparent; color: #eafcff; border: 2px solid #46ff7a; box-shadow: none; font-size: 17px; padding: 11px 28px; }
+  .card button.ghost, .tbar button { background: rgba(255,255,255,.1); color: #eafcff; border: 1px solid rgba(255,255,255,.35); box-shadow: none; font-size: 15px; padding: 10px 18px; margin-top: 8px; }
+  .card h2 { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+  .form { text-align: left; max-width: 420px; max-height: 100%; overflow: auto; }
+  .form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; margin: 8px 0; }
+  .form select, .form input[type=number] { font: inherit; font-size: 16px; color: #eafcff; background: #0b3640; border: 1px solid rgba(255,255,255,.3); border-radius: 10px; padding: 9px; min-height: 44px; }
+  .form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .form label.check { flex-direction: row; align-items: flex-start; gap: 8px; font-weight: 500; }
+  .form label.check input { width: 22px; height: 22px; flex: 0 0 auto; accent-color: #46ff7a; }
+  .row { display: flex; gap: 8px; }
+  .row button { flex: 1; }
+  .msg { color: #ffd38f; font-size: 13px !important; min-height: 1.2em; margin: 4px 0 !important; }
+  .cam { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #04161b; border: 2px solid rgba(255,255,255,.25); border-radius: 14px; overflow: hidden; }
+  .cam.ready { border-color: #46ff7a; }
+  .cam video, .cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .cam video.mirror { transform: scaleX(-1); }
+  .camlabel { position: absolute; left: 8px; top: 8px; background: rgba(3,22,28,.85); padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+  .joints { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+  .joint { border: 1px solid rgba(255,255,255,.4); border-radius: 20px; padding: 4px 10px; font-size: 13px; }
+  .joint.ok { background: #46ff7a; color: #062a12; border-color: #46ff7a; }
+  .tbar { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); z-index: 4; background: rgba(3,22,28,.78);
+    border: 1px solid rgba(255,255,255,.18); border-radius: 16px; padding: 10px 12px; }
+  .tbar.hidden, .dock.hidden { display: none; }
+  .phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .phases span { font-size: 11px; text-align: center; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; padding: 4px 2px; opacity: .8; }
+  .phases span.active { background: #46ff7a; color: #062a12; font-weight: 800; opacity: 1; }
+  .phases span.past { border-color: #46ff7a; }
+  .tline { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; gap: 8px; }
+  .tline b { font-size: 19px; }
+  .tcount { font-size: 28px; font-weight: 900; color: #46ff7a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tbar p { font-size: 13px; opacity: .85; min-height: 1.2em; margin: 2px 0 0; }
+  .tbar button { margin-top: 8px; padding: 8px; }
+  .dock { position: fixed; left: 10px; top: calc(env(safe-area-inset-top) + 104px); width: min(30vw, 150px); z-index: 3; }
+  .dock .cam { border-radius: 10px; }
+  .dock .camlabel { font-size: 10px; padding: 2px 5px; left: 4px; top: 4px; }
+  body.therapy .hint, body.therapy .meter, body.therapy #welfareBox { display: none; }
+  #overHome { display: none; }
+  body.therapy-done #overHome { display: inline-block; }
+  body.therapy-done #again, body.therapy-done #overBestBox { display: none; }
+  /* --- motion: wave banner, danger vignette, panel entrances --- */
+  #banner { position: fixed; left: 0; right: 0; top: 34%; text-align: center; pointer-events: none; z-index: 2; opacity: 0; }
+  #banner b { display: block; font-size: 46px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #fff; text-shadow: 0 0 24px rgba(70,255,122,.7); }
+  #banner span { display: block; font-size: 14px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9dffbb; margin-top: 4px; }
+  #banner.go { animation: bannerIn 1.9s cubic-bezier(.2,.8,.2,1) both; }
+  #banner.go b { animation: bannerTrack 1.9s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes bannerIn { 0% { opacity: 0; transform: scale(1.35); filter: blur(6px); } 14% { opacity: 1; transform: scale(1); filter: blur(0); } 78% { opacity: 1; } 100% { opacity: 0; transform: translateY(-24px); } }
+  @keyframes bannerTrack { 0% { letter-spacing: .5em; } 30% { letter-spacing: .04em; } }
+  #danger { --d: 0; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 calc(40px + 90px * var(--d)) rgba(255,60,40,calc(.55 * var(--d)));
+    animation: throb 0.9s ease-in-out infinite; z-index: 1; }
+  @keyframes throb { 50% { opacity: .55; } }
+  .panel:not(.hidden) .card { animation: cardIn .45s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+  .card h1 span { display: inline-block; animation: glow 2.6s ease-in-out infinite; }
+  @keyframes glow { 50% { text-shadow: 0 0 22px rgba(70,255,122,.8); } }
+  #play { animation: breathe 2.2s ease-in-out infinite; }
+  @keyframes breathe { 50% { box-shadow: 0 0 40px rgba(70,255,122,.85), 0 0 0 6px rgba(70,255,122,.18); } }
+  .card button.link { background: none; border: 0; box-shadow: none; color: #9dffbb; font-size: 15px; padding: 8px; text-decoration: underline; text-underline-offset: 3px; }
+  body.demo .hud, body.demo .hint, body.demo #danger { opacity: 0; transition: opacity .4s; }
+  /* --- explainer --- */
+  .story { position: fixed; inset: 0; z-index: 6; cursor: pointer; }
+  .story.hidden { display: none; }
+  #storyCv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .story .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 22px calc(env(safe-area-inset-bottom) + 58px);
+    background: linear-gradient(to top, rgba(3,22,28,.94) 40%, rgba(3,22,28,0)); pointer-events: none; }
+  .story .kick { font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #46ff7a; }
+  .story h2 { font-size: clamp(26px, 7vw, 40px); font-weight: 900; line-height: 1.05; margin: 6px 0 8px; }
+  .story h2 span { display: inline-block; opacity: 0; }
+  .story h2.in span { animation: wordUp .5s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes wordUp { from { opacity: 0; transform: translateY(18px) rotate(2deg); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+  .story .kick.in { animation: fadeIn .4s both; }
+  .story p.in { animation: fadeIn .6s .45s both; }
+  .story p { font-size: 15px; line-height: 1.45; opacity: .9; max-width: 560px; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } }
+  .story .sbar { position: absolute; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 14px); display: flex; align-items: center; gap: 12px; }
+  .story .dots { flex: 1; display: flex; gap: 5px; }
+  .story .dots i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; position: relative; }
+  .story .dots i.on { background: #46ff7a; }
+  #sProgWrap { position: absolute; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 36px); height: 2px; background: rgba(255,255,255,.08); }
+  #sProg { height: 100%; background: rgba(157,255,187,.7); transform-origin: left; transform: scaleX(0); }
+  .story button { font: inherit; font-weight: 700; font-size: 14px; color: #eafcff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); border-radius: 20px; padding: 8px 16px; }
+  .story .tapnext { position: absolute; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 44px); font-size: 11px; opacity: .55; pointer-events: none; }
+  .figbox { width: 100%; height: 120px; display: block; margin: 4px 0 2px; }
+  .tbar { display: grid; grid-template-columns: 72px 1fr; gap: 0 10px; }
+  .tbar > :not(#tFig) { grid-column: 2; }
+  #tFig { grid-column: 1; grid-row: 1 / span 4; width: 72px; height: 100%; min-height: 80px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
+  @media (orientation: landscape) and (max-height: 560px) {
+    .story .cap { left: auto; width: 52vw; padding-top: 30px; background: linear-gradient(to left, rgba(3,22,28,.94) 60%, rgba(3,22,28,0)); top: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+    .story h2 { font-size: 26px; }
+    .figbox { height: 90px; }
+    .tbar { left: auto; width: 46vw; }
+    .form { max-width: 560px; }
+    #cal .card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; max-width: 760px; align-items: center; }
+    #calStageHome { grid-column: 1; grid-row: 1 / span 6; }
+    #cal .card > :not(#calStageHome) { grid-column: 2; }
+    #cal h2 { font-size: 20px; }
+    #cal .card button { margin-top: 6px; padding: 9px 14px; font-size: 16px; }
+    .panel { align-items: flex-start; padding: 12px 22px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="danger" aria-hidden="true"></div>
+<div id="banner" aria-hidden="true"><b></b><span></span></div>
+
+<div class="hud">
+  <div><div class="small">Lice zapped · score</div><div class="big" id="score">0</div></div>
+  <div class="right"><div class="small">Wave <span id="wave">1</span> · best <span id="best">0</span></div>
+    <div class="small" id="welfareBox">Fish welfare <span id="welfare">100%</span></div></div>
+  <div class="meter"><span>LICE / FISH <b id="liceLevel">0.00</b></span><div class="track"><div id="liceBar"></div></div><span>LIMIT</span></div>
+</div>
+<div id="toast" class="toast"></div>
+<div class="hint">Tap a louse to laser it · drag to move the robot</div>
+
+<div id="start" class="panel">
+  <div class="card">
+    <h1>Pen <span>Patrol</span></h1>
+    <p>Sea lice are eating farmed salmon. You run an underwater laser robot that hangs on a cable in the pen.</p>
+    <ul>
+      <li><b>Tap an orange louse</b>. The robot rides its cable to that depth and fires.</li>
+      <li><b>Don't tap the fish itself</b>. A laser that misses the louse burns the salmon.</li>
+      <li><b>Drag</b> to park the robot at a depth before the fish swim past.</li>
+      <li>Keep the pen under the lice limit. The lice breed faster every wave.</li>
+    </ul>
+    <button id="play">Dive in</button><br>
+    <button id="therapyBtn" class="alt">Therapy · camera</button><br>
+    <button id="howBtn" class="link">▶ How it works (40 s)</button>
+    <p class="fine">Therapy mode plays with a clinician-prescribed exercise instead of a finger: the phone's camera counts each repetition (MediaPipe pose, on the phone) and each one fires the laser. It follows the <a href="../creekkeeper/final/?scene=lousewatch">Creekkeeper</a> and <a href="../riffle.html?world=lousewatch">Riffle</a> therapy suite.</p>
+    <p class="fine"><a href="../lousewatch/">Lousewatch</a> · <a href="../creekkeeper/final/?scene=lousewatch">Creekkeeper</a> · <a href="../riffle.html?world=lousewatch">Riffle</a></p>
+    <p class="fine">Inspired by the Short "Norway Deploys 2,000 AI Laser Robots to Protect Salmon" (Dr Ben Miles). The salmon is a code-only 3D model rebuilt from one frame of it with img2threejs.</p>
+  </div>
+</div>
+
+<div id="over" class="panel hidden">
+  <div class="card">
+    <h1 id="overTitle">Round <span>over</span></h1>
+    <p id="overWhy"></p>
+    <div class="small" id="overScoreLabel">Score</div><div class="stat" id="overScore">0</div>
+    <div class="small" id="overBestBox">Best <span id="overBest">0</span></div>
+    <button id="again">Again</button>
+    <button id="overHome">Home</button>
+  </div>
+</div>
+
+<div id="rx" class="panel hidden">
+  <div class="card form">
+    <h2>Helper: the prescription</h2>
+    <canvas id="rxFig" class="figbox" aria-label="Animation of the chosen exercise: start, move, hold, return"></canvas>
+    <label>Approved exercise
+      <select id="rxEx"><option value="">Choose the prescribed exercise</option><option value="knee">Seated knee extension</option><option value="slide">Heel slide</option><option value="march">Seated hip flexion</option><option value="ankle">Ankle movement</option></select></label>
+    <div class="two">
+      <label>Body side <select id="rxSide"><option value="">Choose side</option><option value="left">Left</option><option value="right">Right</option></select></label>
+      <label>Repetitions <input id="rxReps" type="number" min="1" max="30" step="1" placeholder="Enter" inputmode="numeric"></label>
+    </div>
+    <label>Hold (seconds; 0 if none) <input id="rxHold" type="number" min="0" max="10" step="1" value="0" inputmode="numeric"></label>
+    <label>Camera <select id="rxCam"><option value="user">Front camera: the phone stands facing the player</option><option value="environment">Rear camera: a helper aims it (mirror to a TV)</option></select></label>
+    <label class="check"><input id="rxOk" type="checkbox"><span>The treating clinician approved this exercise, range, support and count.</span></label>
+    <label class="check"><input id="rxVoice" type="checkbox"><span>Spoken instructions</span></label>
+    <p id="rxErr" class="msg"></p>
+    <div class="row"><button id="rxBack" class="ghost">Back</button><button id="rxGo">Open camera</button></div>
+    <p class="fine">Put the phone on a stable stand about 5–8 feet away, side-on to the movement. Move the camera, not the player. Video stays on the phone. If it hurts, stop.</p>
+  </div>
+</div>
+
+<div id="cal" class="panel hidden">
+  <div class="card form">
+    <div id="calStageHome"><div id="camStage" class="cam"><video id="video" autoplay muted playsinline></video><canvas id="poseCv"></canvas><span id="camLabel" class="camlabel">Camera off</span></div></div>
+    <h2 id="calTitle">Frame the movement.</h2>
+    <div id="joints" class="joints"></div>
+    <p id="calText"></p>
+    <p id="calErr" class="msg"></p>
+    <div class="row"><button id="calBack" class="ghost">Back</button><button id="calRec" disabled>Record start</button></div>
+    <button id="calRetry" class="ghost" hidden>Retry camera</button>
+  </div>
+</div>
+
+<div id="dock" class="dock hidden"></div>
+<div id="tbar" class="tbar hidden">
+  <canvas id="tFig" aria-hidden="true"></canvas>
+  <div class="phases" id="phases"><span>Start</span><span>Move</span><span>Hold</span><span>Return</span></div>
+  <div class="tline"><b id="tTitle">Ready</b><span id="tCount" class="tcount">0 / 0</span></div>
+  <p id="tText" aria-live="polite"></p>
+  <div class="row"><button id="tRest">Rest</button><button id="tEnd">End</button></div>
+</div>
+
+<div id="story" class="story hidden" aria-live="polite">
+  <canvas id="storyCv" aria-hidden="true"></canvas>
+  <div class="cap"><div class="kick" id="sKick"></div><h2 id="sTitle"></h2><p id="sBody"></p></div>
+  <div id="sProgWrap"><div id="sProg"></div></div>
+  <span class="tapnext">tap for next</span>
+  <div class="sbar"><div class="dots" id="sDots"></div><button id="sSkip">Skip</button></div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
