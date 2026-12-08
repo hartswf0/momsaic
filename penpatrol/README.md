@@ -7,6 +7,6 @@ Laser robot vs sea lice, for phones, in the Lousewatch world. Two ways to play:
 
 Links in: `penpatrol/` (arcade; plays a 40 s "How it works" explainer on the first visit), `penpatrol/?mode=therapy&exercise=knee&side=left&reps=8&hold=0` (therapy, sheet prefilled; the clinician-approval box is never prefilled).
 
-**Exported build.** `index.html` and `game.js` are generated. The source, the salmon model's img2threejs provenance, the source frames and the tests are in [hartswf0/stelline-orb](https://github.com/hartswf0/stelline-orb) under `tools/pen-patrol/` (exported from `e78757a`); the write-up is `docs/pen-patrol.md` there. To update: `cd tools/pen-patrol && npm test && npm run export:momsaic -- <this checkout>`.
+**Exported build.** `index.html` and `game.js` are generated. The source, the salmon model's img2threejs provenance, the source frames and the tests are in [hartswf0/stelline-orb](https://github.com/hartswf0/stelline-orb) under `tools/pen-patrol/` (exported from `23a18d2`); the write-up is `docs/pen-patrol.md` there. To update: `cd tools/pen-patrol && npm test && npm run export:momsaic -- <this checkout>`.
 
 Nothing leaves the phone: video goes from the camera to the pose model in the page. A short session record (date, exercise, side, n / N) is kept in the browser's local storage. This is not a medical device or assessment.
